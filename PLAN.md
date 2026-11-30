@@ -109,6 +109,9 @@ lawtrace/
 - `MetadataHelper.php`（類別名稱是 `MetaDataHelper`，注意大小寫）— `/law/history`、
   `/law/compare` 頁上方 metadata 卡片的標題／說明文字，依 `source` 的 type 對應。
 - `MiniEngineHelper.php` — 目前只有一個 `uniqid()` 亂數字串產生器。
+- `OgHelper.php` — Anubis 的 OG passthrough（UA `Anubis-OGTag-Fetcher/`）：`index.php` 在路由前呼叫 `OgHelper::handle()`，
+  只回 title／description／og:* 的精簡 HTML（約 700B、`Cache-Control: max-age=86400`），法律頁只打一次 `/law/{id}`，
+  議案對照表只打一次 `/bill/{no}`，搜尋、院會議程、AJAX 回 404。2026-11-30 加，之前九成的 lyapi 呼叫都是這種抓取。
 
 ## Views 慣例
 
