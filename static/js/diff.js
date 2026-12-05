@@ -41,6 +41,14 @@ var gen_diff = function() {
         }
         var compare_td_text = compare_td_dom.find('.law-diff-content-text').text();
         compare_td_text = filter_empty_line(compare_td_text);
+        // 審查報告只有備註（保留，送院會處理、維持現行條文…），沒有條文可比，直接顯示
+        if (compare_td_dom.hasClass('note-only')) {
+            diff_table[version_idx] = [{
+                value: compare_td_text,
+                type: 'note',
+            }];
+            continue;
+        }
         var diffs = Diff.diffChars(first_td_text, compare_td_text, diff_options);
 
         diff_table[version_idx] = [];
@@ -212,6 +220,9 @@ var gen_diff = function() {
             .addClass('law-diff-content')
             .addClass('law-diff-content-section')
         ;
+        if (div_dom.hasClass('note-only')) {
+            origin_td_dom.addClass('note-only');
+        }
         origin_td_dom.insertBefore($(this));
 
         for (var version_idx = 1; version_idx < diff_table.length; version_idx ++) {
@@ -237,6 +248,8 @@ var gen_diff = function() {
             }
             if (cell_data.type == 'same') {
                 td_dom.addClass('no-modification');
+            } else if (cell_data.type == 'note') {
+                td_dom.addClass('note-only');
             }
             td_dom.insertBefore($(this));
         }
@@ -368,7 +381,7 @@ $(function(){
     $('input[name="diff-type"]').change(function(){
         var val = $(this).val();
         $('.law-diff-content-section').each(function(){
-            if ($(this).is('.original')) {
+            if ($(this).is('.original') || $(this).is('.note-only')) {
                 return;
             }
             var origin_text = $(this).data('origin_td').data('value');

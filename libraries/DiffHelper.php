@@ -334,14 +334,18 @@ class DiffHelper
 
                 $rule_no = trim($rule_no);
 
-                if ('' == ($row->{'修正'} ?? '') and $row->{'審查會通過條文:備註'} ?? false) {
-                    $new = "(" . $row->{'審查會通過條文:備註'} . ")\n" . $new;
-                } elseif ('' == ($row->{'增訂'} ?? '') and $row->{'審查會通過條文:備註'} ?? false) {
-                    $new = "(" . $row->{'審查會通過條文:備註'} . ")\n" . $new;
-                };
+                // 審查報告沒有條文內文（空白或只有條號），只有備註：「保留，送院會處理」「保留，送黨團協商」
+                // 「維持現行條文」「不予增訂」等，沒有東西可比，前端不做 diff，直接顯示備註
+                $note_only = false;
+                $note = trim($row->{'審查會通過條文:備註'} ?? '');
+                if ($note !== '' and trim(str_replace('　', '', $new)) === '') {
+                    $new = "（{$note}）";
+                    $note_only = true;
+                }
                 if (strpos($rule_no, '名稱：') === 0) {
                     $new = explode('：', $rule_no, 2)[1];
                     $rule_no = '法律名稱';
+                    $note_only = false;
                 }
                 $obj->versions['現行版本']->{'對照表'}[$rule_no] = [
                     '條文' => $rule_no,
@@ -356,6 +360,7 @@ class DiffHelper
                     '條文' => $rule_no,
                     '內容' => $new,
                     '說明' => $row->說明 ?? '',
+                    '只有備註' => $note_only,
                 ];
             }
 
@@ -540,6 +545,7 @@ class DiffHelper
                     '條文' => $rule_no,
                     '內容' => $row['內容'],
                     '說明' => $row['說明'],
+                    '只有備註' => $row['只有備註'] ?? false,
                 ];
             }
             $rule_orders[$version->id] = $rule_order;

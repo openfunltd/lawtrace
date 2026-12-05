@@ -51,6 +51,10 @@ $this->tab = 'compare';
 ?>
 <?= $this->partial('common/header', $this) ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsdiff/7.0.0/diff.min.js" integrity="sha512-immo//J6lKoR+nRIFDPxoxfL2nd/0N3w8l4LwH4HSSVovtUjab5kbh4AhixLH5z9mIv37llY9Q2i8AfEDXyYjw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+/* 審查報告只有備註（保留，送院會處理、維持現行條文…）的格子：不做 diff，直接顯示 */
+.law-diff-row .law-diff-content.note-only { color: var(--Gray-700); font-style: italic; }
+</style>
     <div class="main">
       <?= $this->partial('law/law_hero', $this) ?>
       <?php if (isset($this->error)) { ?>
@@ -249,7 +253,7 @@ $this->tab = 'compare';
                   <?php foreach ($this->diff->choosed_version_ids as $version_id) { ?>
                     <?php $version = $this->diff->versions->{$version_id} ?>
                     <div
-                      class="<?= $this->if($version->first_version, 'original', '') ?> law-diff-content law-diff-content-origin" 
+                      class="<?= $this->if($version->first_version, 'original', '') ?> <?= $this->if($rule_diff->versions->{$version->id}->只有備註 ?? false, 'note-only', '') ?> law-diff-content law-diff-content-origin" 
                       data-version="<?= $this->escape($version->id) ?>"
                       data-rule-no="<?= $this->escape($idx) ?>"
                     >
@@ -395,7 +399,7 @@ diff_data = <?= json_encode([
 ]) ?>;
 ly_api_base = <?= json_encode("https://" . getenv('LYAPI_HOST')) ?>;
 </script>
-<script src="/static/js/diff.js"></script>
+<script src="/static/js/diff.js?v=20261205"></script>
 <script src="/static/js/scroll.js"></script>
 <script src="/static/js/download_xlsx.js"></script>
 <script src="/static/js/copy_prompt.js"></script>
