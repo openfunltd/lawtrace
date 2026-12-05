@@ -550,17 +550,12 @@ class DiffHelper
             }
             $rule_orders[$version->id] = $rule_order;
         }
-        self::$_rule_orders = $rule_orders;
-        try {
-            uksort($rule_diffs, ['DiffHelper', 'sortRuleNo']);
-        } catch (Exception $e) {
-            echo json_encode([
-                'error' => true,
-                'message' => $e->getMessage(),
-                'rule_diffs' => self::$_rule_orders,
-            ]);
-            exit;
+        $merged_order = self::mergeRuleOrders($rule_orders);
+        $sorted_rule_diffs = [];
+        foreach ($merged_order as $rule_no) {
+            $sorted_rule_diffs[$rule_no] = $rule_diffs[$rule_no];
         }
+        $rule_diffs = $sorted_rule_diffs;
         $ret->rule_diffs = $rule_diffs;
         $ret->rule_diffs = array_values($ret->rule_diffs);
 
@@ -601,31 +596,63 @@ class DiffHelper
         throw new Exception("Invalid rule_no: $rule_no");
     }
 
-    public static $_rule_orders = [];
-
-    public static function sortRuleNo($a, $b)
+    /**
+     * 把各版本的條文順序合併成一個順序
+     * 有條號的條文一律照條號排（第十條之一排在第十條後）；名稱、章節等沒有條號的列，
+     * 放在它在該版本裡下一個有條號的條文之前，同一位置有多列時照出現順序。
+     * 版本照優先順序（三讀、審查報告…）看，先出現的位置為準；現行版本不一定照順序，最後才看。
+     * 名稱列一律放最前面。
+     * （原本用各版本兩兩投票排序，版本多、各版條號不同時不具遞移性，會排亂）
+     */
+    public static function mergeRuleOrders($rule_orders)
     {
-        $m = 0;
-        foreach (self::$_rule_orders as $key => $rule_order) {
-            // 現行版本不參與排序，因為他不會照順序排
-            if ($key == '現行版本') {
-                continue;
+        if (array_key_exists('現行版本', $rule_orders)) {
+            $current = $rule_orders['現行版本'];
+            unset($rule_orders['現行版本']);
+            $rule_orders['現行版本'] = $current;
+        }
+        $head = [];
+        $numbered = [];
+        $anchored = []; // 錨點條文 => [沒條號的列]
+        $tail = [];
+        $seen = [];
+        foreach ($rule_orders as $rule_order) {
+            $pending = [];
+            foreach ($rule_order as $rule_no) {
+                $number = self::ruleNoToNumber($rule_no);
+                if ($number > 0) {
+                    if (!array_key_exists($rule_no, $numbered)) {
+                        $numbered[$rule_no] = $number;
+                    }
+                    foreach ($pending as $p) {
+                        $anchored[$rule_no][] = $p;
+                    }
+                    $pending = [];
+                    continue;
+                }
+                if (array_key_exists($rule_no, $seen)) {
+                    continue;
+                }
+                $seen[$rule_no] = true;
+                if (in_array($rule_no, ['名稱', '法律名稱'])) {
+                    $head[] = $rule_no;
+                    continue;
+                }
+                $pending[] = $rule_no;
             }
-            $a_index = array_search($a, $rule_order);
-            $b_index = array_search($b, $rule_order);
-            if ($a_index === false or $b_index === false) {
-                continue;
-            }
-            if ($a_index > $b_index) {
-                $m ++;
-            } elseif ($a_index < $b_index) {
-                $m --;
+            foreach ($pending as $p) {
+                $tail[] = $p;
             }
         }
-        if ($m == 0) {
-            $m = self::ruleNoToNumber($a) - self::ruleNoToNumber($b);
+        asort($numbered);
+        $merged = $head;
+        foreach ($numbered as $rule_no => $number) {
+            foreach ($anchored[$rule_no] ?? [] as $p) {
+                $merged[] = $p;
+            }
+            $merged[] = $rule_no;
         }
-        return $m;
+        return array_merge($merged, $tail);
     }
 
     public static function getVersionDataFromBillData($version_data, $bill)
