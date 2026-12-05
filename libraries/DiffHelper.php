@@ -349,7 +349,28 @@ class DiffHelper
                 // 並記下「提案對應」，之後用來把各提案的條文對到審查報告的列
                 if ($row->審查報告列號 ?? false) {
                     if (array_key_exists($rule_no, $version_data->對照表)) {
-                        $rule_no = "{$rule_no}（審查報告第{$row->審查報告列號}列）";
+                        $existing = $version_data->對照表[$rule_no];
+                        $row_has_text = trim(str_replace('　', '', $new)) !== '';
+                        if ($row_has_text and ($existing['只有備註'] ?? false) and ($existing['審查報告列號'] ?? false)) {
+                            // 先出現的是只有備註的列（不予採納、保留…），條號讓給有條文的這一列，先前那列改加列號
+                            $renamed = "{$rule_no}（審查報告第{$existing['審查報告列號']}列）";
+                            $table = [];
+                            foreach ($version_data->對照表 as $k => $r) {
+                                if ($k === $rule_no) {
+                                    $r['條文'] = $renamed;
+                                    $k = $renamed;
+                                }
+                                $table[$k] = $r;
+                            }
+                            $version_data->對照表 = $table;
+                            foreach ($version_data->審查報告提案對應 ?? [] as $i => $pair) {
+                                if ($pair[0] === $rule_no) {
+                                    $version_data->審查報告提案對應[$i][0] = $renamed;
+                                }
+                            }
+                        } else {
+                            $rule_no = "{$rule_no}（審查報告第{$row->審查報告列號}列）";
+                        }
                     }
                     if ($row->提案對應 ?? false) {
                         $version_data->審查報告提案對應[] = [$rule_no, $row->提案對應];
@@ -383,6 +404,7 @@ class DiffHelper
                     '內容' => $new,
                     '說明' => $row->說明 ?? '',
                     '只有備註' => $note_only,
+                    '審查報告列號' => $row->審查報告列號 ?? null,
                 ];
             }
 
