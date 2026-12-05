@@ -54,6 +54,8 @@ $this->tab = 'compare';
 <style>
 /* 審查報告只有備註（保留，送院會處理、維持現行條文…）的格子：不做 diff，直接顯示 */
 .law-diff-row .law-diff-content.note-only { color: var(--Gray-700); font-style: italic; }
+/* 依審查報告對齊後，該版本原本的條號 */
+.law-diff-row .law-diff-content .law-diff-origin-no { color: var(--Gray-600); font-size: 0.875em; margin-bottom: 0.25rem; }
 </style>
     <div class="main">
       <?= $this->partial('law/law_hero', $this) ?>
@@ -257,6 +259,9 @@ $this->tab = 'compare';
                       data-version="<?= $this->escape($version->id) ?>"
                       data-rule-no="<?= $this->escape($idx) ?>"
                     >
+                      <?php if ($rule_diff->versions->{$version->id}->原條號 ?? false) { ?>
+                        <div class="law-diff-origin-no">（本版本<?= $this->escape($rule_diff->versions->{$version->id}->原條號) ?>）</div>
+                      <?php } ?>
                       <span class="law-diff-content-text"><?= nl2br($rule_diff->versions->{$version->id}->內容 ?? '') ?></span>
 
                       <?php if ($rule_diff->versions->{$version->id}->說明 ?? false) { ?>

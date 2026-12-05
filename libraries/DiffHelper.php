@@ -345,6 +345,17 @@ class DiffHelper
 
                 $rule_no = trim($rule_no);
 
+                // 審查報告的列：條號重複（保留送院會的列沒有審查會條號，常常重複）時加上列號區分，
+                // 並記下「提案對應」，之後用來把各提案的條文對到審查報告的列
+                if ($row->審查報告列號 ?? false) {
+                    if (array_key_exists($rule_no, $version_data->對照表)) {
+                        $rule_no = "{$rule_no}（審查報告第{$row->審查報告列號}列）";
+                    }
+                    if ($row->提案對應 ?? false) {
+                        $version_data->審查報告提案對應[] = [$rule_no, $row->提案對應];
+                    }
+                }
+
                 // 審查報告沒有條文內文（空白或只有條號），只有備註：「保留，送院會處理」「保留，送黨團協商」
                 // 「維持現行條文」「不予增訂」等，沒有東西可比，前端不做 diff，直接顯示備註
                 $note_only = false;
@@ -387,6 +398,7 @@ class DiffHelper
                 }
             }
         }
+        self::alignByReviewReport($obj);
         $obj->versions['現行版本']->對照表 = array_values($obj->versions['現行版本']->對照表);
         if (!$has_origin) {
             unset($obj->versions['現行版本']);
@@ -509,6 +521,105 @@ class DiffHelper
         return $obj;
     }
 
+    /**
+     * 用審查報告的「提案對應」把各提案的條文對到審查報告的列
+     * 例：審查報告第二條 = 葛如鈞版第二條 = 張嘉郡版第三條，張嘉郡版第三條就改放到「第二條」這一列，原條號記在「原條號」
+     * 對齊後以審查報告的列順序當骨架排序（mergeRuleOrders）
+     */
+    public static function alignByReviewReport($obj)
+    {
+        $report = null;
+        foreach ($obj->versions as $version) {
+            if (!empty($version->審查報告提案對應)) {
+                $report = $version;
+                break;
+            }
+        }
+        if (is_null($report)) {
+            return;
+        }
+        $map = [];
+        foreach ($report->審查報告提案對應 as list($key, $mapping)) {
+            foreach ($mapping as $m) {
+                $billNo = $m->議案編號 ?? null;
+                if (!$billNo or $billNo == $report->id or !array_key_exists($billNo, $obj->versions)) {
+                    continue;
+                }
+                foreach ($m->條號 ?? [] as $no) {
+                    $nos = ('名稱' == $no) ? ['名稱', '法律名稱'] : [$no];
+                    foreach ($nos as $no) {
+                        if (!array_key_exists($no, $map[$billNo] ?? [])) {
+                            $map[$billNo][$no] = $key;
+                        }
+                    }
+                }
+            }
+        }
+        unset($report->審查報告提案對應);
+        if (!$map) {
+            return;
+        }
+        $report->審查報告對齊 = true;
+
+        foreach ($map as $billNo => $no_map) {
+            $version = $obj->versions[$billNo];
+            $rows = array_values($version->對照表);
+            $new_rows = [];
+            // 先放有對應的，再放沒對應的（沒對應的條號若跟審查報告的列撞到，另外標示）
+            foreach ([true, false] as $mapped) {
+                foreach ($rows as $row) {
+                    $no = $row['條文'];
+                    if (array_key_exists($no, $no_map) != $mapped) {
+                        continue;
+                    }
+                    if ($mapped) {
+                        $key = $no_map[$no];
+                        if ($key != $no) {
+                            $row['原條號'] = $no;
+                        }
+                    } else {
+                        $key = $no;
+                        if (array_key_exists($key, $new_rows)) {
+                            $key = "{$no}（{$version->title}）";
+                        }
+                    }
+                    $row['條文'] = $key;
+                    if (array_key_exists($key, $new_rows)) {
+                        // 同一提案有兩條以上對到審查報告同一列（例：第五條、第六條併成審查會一條）
+                        $prev = $new_rows[$key];
+                        $prev_no = $prev['原條號'] ?? $key;
+                        $row_no = $row['原條號'] ?? $key;
+                        $row['內容'] = "{$prev_no}　{$prev['內容']}\n\n{$row_no}　{$row['內容']}";
+                        $row['說明'] = trim(($prev['說明'] ?? '') . "\n\n" . ($row['說明'] ?? ''));
+                        $row['原條號'] = "{$prev_no}、{$row_no}";
+                        $row['只有備註'] = false;
+                    }
+                    $new_rows[$key] = $row;
+                }
+            }
+            // 維持原本的條文順序（合併後位置以第一條為準）
+            $ordered = [];
+            foreach ($rows as $row) {
+                foreach ($new_rows as $key => $new_row) {
+                    if (array_key_exists($key, $ordered)) {
+                        continue;
+                    }
+                    $origin_nos = explode('、', $new_row['原條號'] ?? $new_row['條文']);
+                    if (in_array($row['條文'], $origin_nos) or $new_row['條文'] == $row['條文']) {
+                        $ordered[$key] = $new_row;
+                        break;
+                    }
+                }
+            }
+            foreach ($new_rows as $key => $new_row) {
+                if (!array_key_exists($key, $ordered)) {
+                    $ordered[$key] = $new_row;
+                }
+            }
+            $version->對照表 = array_values($ordered);
+        }
+    }
+
     public static function mergeVersionsToTable($versions, $choosed_versions, $base_version = null)
     {
         $ret = new StdClass;
@@ -516,6 +627,7 @@ class DiffHelper
         $ret->choosed_version_ids = [];
         $rule_diffs = [];
         $rule_orders = [];
+        $backbone_id = null;
         $first_version = null;
         foreach ($versions as $version) {
             $rule_order = [];
@@ -557,11 +669,15 @@ class DiffHelper
                     '內容' => $row['內容'],
                     '說明' => $row['說明'],
                     '只有備註' => $row['只有備註'] ?? false,
+                    '原條號' => $row['原條號'] ?? null,
                 ];
             }
             $rule_orders[$version->id] = $rule_order;
+            if ($version->審查報告對齊 ?? false) {
+                $backbone_id = $version->id;
+            }
         }
-        $merged_order = self::mergeRuleOrders($rule_orders);
+        $merged_order = self::mergeRuleOrders($rule_orders, $backbone_id);
         $sorted_rule_diffs = [];
         foreach ($merged_order as $rule_no) {
             $sorted_rule_diffs[$rule_no] = $rule_diffs[$rule_no];
@@ -615,12 +731,50 @@ class DiffHelper
      * 名稱列一律放最前面。
      * （原本用各版本兩兩投票排序，版本多、各版條號不同時不具遞移性，會排亂）
      */
-    public static function mergeRuleOrders($rule_orders)
+    public static function mergeRuleOrders($rule_orders, $backbone_id = null)
     {
         if (array_key_exists('現行版本', $rule_orders)) {
             $current = $rule_orders['現行版本'];
             unset($rule_orders['現行版本']);
             $rule_orders['現行版本'] = $current;
+        }
+        if (!is_null($backbone_id) and array_key_exists($backbone_id, $rule_orders)) {
+            // 有用審查報告對齊時，以審查報告的列順序為骨架，其他版本沒對到的列插在該版本前一條之後
+            $merged = $rule_orders[$backbone_id];
+            foreach ($rule_orders as $id => $rule_order) {
+                if ($id == $backbone_id) {
+                    continue;
+                }
+                $prev = null;
+                foreach ($rule_order as $rule_no) {
+                    if (in_array($rule_no, $merged)) {
+                        $prev = $rule_no;
+                        continue;
+                    }
+                    // 插在該版本前一條之後，再往後跳過條號比它小的條文；沒有前一條時照條號找位置
+                    $number = self::ruleNoToNumber($rule_no);
+                    $pos = is_null($prev) ? 0 : array_search($prev, $merged) + 1;
+                    if ($number > 0) {
+                        while ($pos < count($merged)) {
+                            $next_number = self::ruleNoToNumber($merged[$pos]);
+                            if (in_array($merged[$pos], $rule_order)) {
+                                break;
+                            }
+                            if ($next_number == 0) {
+                                if (!is_null($prev)) {
+                                    break;
+                                }
+                            } elseif ($next_number > $number) {
+                                break;
+                            }
+                            $pos ++;
+                        }
+                    }
+                    array_splice($merged, $pos, 0, [$rule_no]);
+                    $prev = $rule_no;
+                }
+            }
+            return $merged;
         }
         $head = [];
         $numbered = [];
