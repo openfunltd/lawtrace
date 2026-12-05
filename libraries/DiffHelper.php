@@ -320,6 +320,17 @@ class DiffHelper
                     $rule_no = $row->條號 ?? explode('　', $row->修正)[0];
                     $origin = '';
                     $new = explode('　', $row->修正, 2)[1] ?? '';
+                } elseif (property_exists($row, '現行法') and trim($row->現行法) == '' and trim($row->修正 ?? '') != '') {
+                    // 修正案審查報告中新增的條文（現行法欄空白）
+                    $rule_no = ($row->條號 ?? false and strlen($row->條號) < 20) ? $row->條號 : explode('　', $row->修正)[0];
+                    $origin = '';
+                    $new = explode('　', $row->修正, 2)[1] ?? '';
+                } elseif (property_exists($row, '修正') and trim($row->修正) == '' and trim($row->現行法 ?? '') == ''
+                    and trim($row->{'審查會通過條文:備註'} ?? '') !== '' and ($row->條號 ?? false) and strlen($row->條號) < 20) {
+                    // 修正案審查報告中「不予增訂」等沒有條文的列
+                    $rule_no = $row->條號;
+                    $origin = '';
+                    $new = '';
                 } elseif (property_exists($row, '增訂') and $row->增訂 == '' and property_exists($row, '審查會通過條文:備註')) {
                     if (strpos(trim($row->條號 ?? ''), '名稱：') === 0) {
                         $rule_no = '法律名稱';
