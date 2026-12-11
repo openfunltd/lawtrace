@@ -46,6 +46,24 @@
             </div>
           <?php } ?>
         </div>
+      <?php } elseif ($timeline_node->進度 == '總統公布') { ?>
+        <?php /* 總統公布：總統令字號、總統府公報（資料來自歐噴資料庫「總統令」） */ ?>
+        <div class="item-body">
+          <?php foreach ($timeline_node->items as $history) { ?>
+            <div class="history-card">
+              <div class="card-left">總統令</div>
+              <div class="card-right">
+                <?= $this->escape($history->總統令字號 ?? '（無字號）') ?>
+                <?php if ($history->公報網址 ?? false) { ?>
+                  <a href="<?= $this->escape($history->公報網址) ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                    總統府公報
+                    <i class="bi bi-box-arrow-up-right"></i>
+                  </a>
+                <?php } ?>
+              </div>
+            </div>
+          <?php } ?>
+        </div>
       <?php } elseif ($timeline_node->進度 == '覆議') { ?>
         <?php /* 行政院移請覆議：覆議範圍、被覆議的咨請公布、院會處理日期、結果（資料有寫才有） */ ?>
         <?php $history = $timeline_node->items[0]; ?>
