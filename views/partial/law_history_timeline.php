@@ -11,9 +11,83 @@
             原始資料
             <i class="bi bi-box-arrow-up-right"></i>
           </a>
+        <?php } elseif ($timeline_node->進度 == '咨請公布' and ($timeline_node->items[0]->網址 ?? false)) { ?>
+          <a href="<?= $this->escape($timeline_node->items[0]->網址) ?>" target="_blank">
+            原始資料
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
         <?php } ?>
       </div>
-      <?php if (in_array($timeline_node->進度, ['一讀', '部預告版發布', '撤案'])) { ?>
+      <?php if ($timeline_node->進度 == '咨請公布') { ?>
+        <?php /* 三讀後立法院發文咨請總統公布：發文字號、公布狀態（例：不副署未公布；正常公布的沒有）、三讀通過條文 */ ?>
+        <?php $history = $timeline_node->items[0]; ?>
+        <div class="item-body">
+          <?php if ($history->發文字號 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">發文字號</div>
+              <div class="card-right"><?= $this->escape($history->發文字號) ?></div>
+            </div>
+          <?php } ?>
+          <?php if ($history->公布狀態 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">公布狀態</div>
+              <div class="card-right"><?= $this->escape($history->公布狀態) ?></div>
+            </div>
+          <?php } ?>
+          <?php if ($history->三讀通過條文 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">三讀通過條文</div>
+              <div class="card-right">
+                <a href="<?= $this->escape($history->三讀通過條文) ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                  下載
+                  <i class="bi bi-download"></i>
+                </a>
+              </div>
+            </div>
+          <?php } ?>
+        </div>
+      <?php } elseif ($timeline_node->進度 == '覆議') { ?>
+        <?php /* 行政院移請覆議：覆議範圍、被覆議的咨請公布、院會處理日期、結果（資料有寫才有） */ ?>
+        <?php $history = $timeline_node->items[0]; ?>
+        <div class="item-body">
+          <div class="history-card">
+            <div class="card-left">覆議範圍</div>
+            <div class="card-right"><?= $this->escape($history->覆議範圍 ?? '') ?></div>
+          </div>
+          <?php if ($history->被覆議發文字號 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">咨請公布字號</div>
+              <div class="card-right"><?= $this->escape($history->被覆議發文字號) ?></div>
+            </div>
+          <?php } ?>
+          <?php if ($history->表決日期 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">院會處理</div>
+              <div class="card-right"><?= $this->escape(LawHistoryHelper::getMinguoDateFormat2($history->表決日期)) ?></div>
+            </div>
+          <?php } ?>
+          <?php if ($history->覆議結果 ?? false) { ?>
+            <div class="history-card">
+              <div class="card-left">覆議結果</div>
+              <div class="card-right"><?= $this->escape($history->覆議結果) ?></div>
+            </div>
+          <?php } ?>
+          <?php $docs = is_array($history->關係文書 ?? null) ? $history->關係文書 : []; ?>
+          <?php if ($docs) { ?>
+            <div class="history-card">
+              <div class="card-left">覆議案</div>
+              <div class="card-right">
+                <?php foreach ($docs as $doc) { ?>
+                  <a href="https://ppg.ly.gov.tw/ppg/bills/<?= urlencode($doc->billNo ?? '') ?>/details" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <?= $this->escape($doc->billNo ?? '') ?>
+                    <i class="bi bi-box-arrow-up-right"></i>
+                  </a>
+                <?php } ?>
+              </div>
+            </div>
+          <?php } ?>
+        </div>
+      <?php } elseif (in_array($timeline_node->進度, ['一讀', '部預告版發布', '撤案'])) { ?>
         <div class="item-body">
           <div class="history-grid">
             <div class="grid-head">
