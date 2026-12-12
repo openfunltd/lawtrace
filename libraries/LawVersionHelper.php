@@ -2,9 +2,14 @@
 
 class LawVersionHelper
 {
-    public static function getVersionsData($law_id, $version_id_input)
+    /**
+     * @param bool $include_ocr 是否列出三讀後沒有公布（例：不副署）的 OCR 版本（LYAPI 預設不列；
+     *                          這種版本只有三讀通過的條文，所以只在歷程頁列，條文頁、比較頁不列）
+     */
+    public static function getVersionsData($law_id, $version_id_input, $include_ocr = false)
     {
-        $res = LYAPI::apiQuery("/law/{$law_id}/versions", "查詢法律編號：{$law_id} 各法律版本");
+        $query = $include_ocr ? '?包含OCR=1' : '';
+        $res = LYAPI::apiQuery("/law/{$law_id}/versions{$query}", "查詢法律編號：{$law_id} 各法律版本");
         $res_total = $res->total ?? 0;
         if ($res_total == 0) {
             return NULL;
@@ -185,7 +190,7 @@ class LawVersionHelper
             return null;
         }
 
-        $versions_data = self::getVersionsData($law_id, $version_id_input) ?? (object) [];
+        $versions_data = self::getVersionsData($law_id, $version_id_input, true) ?? (object) [];
         $versions_in_terms = $versions_data->versions_in_terms ?? null;
         $latest_third_reading_date = $versions_data->latest_third_reading_date ?? null;
         $version_selected = $versions_data->version_selected ?? null;
@@ -195,7 +200,11 @@ class LawVersionHelper
         $version_date = substr(explode(':', $version_id_input ?? '')[1] ?? '', 0, 10) ?: null;
 
         //repack 歷程 as 歷程 in progress
-        if ($version_selected->歷程 ?? false) {
+        //OCR 版本（三讀未公布）的歷程只有三讀、咨請公布兩筆，跟還沒進法律系統的三讀一樣改從 progress API 找完整歷程
+        if ($version_selected->OCR ?? false) {
+            $version_date = $version_selected->日期;
+        }
+        if (($version_selected->歷程 ?? false) and !($version_selected->OCR ?? false)) {
             $histories = $version_selected->歷程;
         } else {
             // 沒有歷程，可能是最新的版本，要去 progress API 找
@@ -218,6 +227,8 @@ class LawVersionHelper
                 $version_selected->動作 = "修正";
                 $versions_data->warning = 'history-from-progress';
                 $term_selected = LyDateHelper::getTermViaDate($version_date);
+            } elseif ($version_selected->歷程 ?? false) {
+                $histories = $version_selected->歷程;
             }
         }
         if (isset($histories)) {

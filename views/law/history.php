@@ -52,7 +52,7 @@ if (strpos($version_id_input, "-progress")) {
                             ?>
                             <a href="<?= $this->escape($history_url) ?>">
                               <?php if (property_exists($version, '動作')) { ?>
-                              <?= $this->escape("{$version->民國日期_format2} {$version->動作}") ?>
+                              <?= $this->escape("{$version->民國日期_format2} {$version->動作}" . (($version->OCR ?? false) ? '（三讀未公布）' : '')) ?>
                               <?php } else { ?>
                               <?= ($is_current_term ? '待審議案' : '過期議案')?>
                               <?php } ?>
