@@ -10,7 +10,8 @@ class LawController extends MiniEngine_Controller
         $this->view->version_id_input = $version_id_input;
         $this->view->law = $this->getLawData($law_id);
 
-        $versions_data = LawVersionHelper::getVersionsData($law_id, $version_id_input);
+        // 三讀未公布（OCR）的版本也列在版本選單，但沒指定版本時仍顯示現行版本
+        $versions_data = LawVersionHelper::getVersionsData($law_id, $version_id_input, true, false);
         $versions = $versions_data->versions ?? null;
         $version_selected = $versions_data->version_selected ?? null;
         $version_id_selected = $versions_data->version_id_selected ?? null;
@@ -45,10 +46,65 @@ class LawController extends MiniEngine_Controller
             );
             $contents = $res->lawcontents ?? [];
             $source = "version:{$law_id}:{$version_selected->日期}";
+            if ($version_selected->OCR ?? false) {
+                $contents = self::mergeOcrContents($contents, $version_selected, $versions_data->version_id_previous ?? null);
+            }
         }
 
         $this->view->contents = $contents;
         $this->view->source = $source;
+    }
+
+    /**
+     * 三讀未公布（OCR）的版本只有三讀通過的條文：修正案跟前一個版本合併成全文，
+     * 修正、新增的條文標 ocr_amended，其他沿用前一版（含立法說明）
+     */
+    protected static function mergeOcrContents($ocr_contents, $version, $previous_version_id)
+    {
+        foreach ($ocr_contents as $c) {
+            $c->ocr_amended = true;
+        }
+        if (($version->動作 ?? '') == '制定' or !$previous_version_id) {
+            return $ocr_contents;
+        }
+        $res = LYAPI::apiQuery(
+            "/law_contents?版本編號={$previous_version_id}&limit=1000",
+            "查詢法律版本為 {$previous_version_id} 的法律條文（跟三讀未公布版本合併）"
+        );
+        $contents = $res->lawcontents ?? [];
+        usort($contents, fn($a, $b) => $a->順序 <=> $b->順序);
+        foreach ($ocr_contents as $c) {
+            $rule_no = $c->條號 ?? '';
+            if ($rule_no == '' or $rule_no == '法律名稱') {
+                continue;
+            }
+            $replaced = false;
+            foreach ($contents as $i => $old) {
+                if (($old->條號 ?? '') == $rule_no) {
+                    $c->章名 = $old->章名 ?? null;
+                    $contents[$i] = $c;
+                    $replaced = true;
+                    break;
+                }
+            }
+            if ($replaced) {
+                continue;
+            }
+            // 新增的條文（例：第五條之一）插在條號比它小的最後一條後面
+            $num = DiffHelper::ruleNoToNumber($rule_no);
+            $pos = count($contents);
+            foreach ($contents as $i => $old) {
+                if (($old->條號 ?? '') != '' and $old->條號 != '法律名稱' and DiffHelper::ruleNoToNumber($old->條號) > $num) {
+                    $pos = $i;
+                    break;
+                }
+            }
+            array_splice($contents, $pos, 0, [$c]);
+        }
+        foreach ($contents as $i => $c) {
+            $c->順序 = $i;
+        }
+        return $contents;
     }
 
     public function historyAction($law_id)

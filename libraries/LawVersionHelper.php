@@ -4,9 +4,10 @@ class LawVersionHelper
 {
     /**
      * @param bool $include_ocr 是否列出三讀後沒有公布（例：不副署）的 OCR 版本（LYAPI 預設不列；
-     *                          這種版本只有三讀通過的條文，所以只在歷程頁列，條文頁、比較頁不列）
+     *                          這種版本只有三讀通過的條文；條文頁會跟前一版合併顯示，比較頁不列）
+     * @param bool $latest_include_ocr 沒指定版本（latest）時可不可以選到 OCR 版本（條文頁預設仍顯示現行版本）
      */
-    public static function getVersionsData($law_id, $version_id_input, $include_ocr = false)
+    public static function getVersionsData($law_id, $version_id_input, $include_ocr = false, $latest_include_ocr = true)
     {
         $query = $include_ocr ? '?包含OCR=1' : '';
         $res = LYAPI::apiQuery("/law/{$law_id}/versions{$query}", "查詢法律編號：{$law_id} 各法律版本");
@@ -52,6 +53,9 @@ class LawVersionHelper
         if ($version_id_input == 'latest') {
             foreach ($versions as $idx => $version) {
                 $version_id = $version->版本編號 ?? NULL;
+                if (!$latest_include_ocr and ($version->OCR ?? false)) {
+                    continue;
+                }
                 if (!is_null($version_id)) {
                     $invalid_version = false;
                     $version_id_selected = $version_id;

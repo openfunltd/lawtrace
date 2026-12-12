@@ -68,14 +68,23 @@ $chapter_units = LawChapterHelper::getChapterUnits($chapters);
     <?= $this->partial('common/footer') ?>
     <?php exit; ?>
   <?php } ?>
+  <?php $selected = $this->versions_data->version_selected ?? null; ?>
   <div class="main-content">
     <section class="law-details">
       <div class="container">
+        <?php if ($selected?->OCR ?? false) { ?>
+          <div class="alert alert-primary" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            本版本三讀通過後尚未公布<?= ($selected->公布狀態 ?? false) ? '（' . $this->escape($selected->公布狀態) . '）' : '' ?>，「立法院法律系統」沒有條文。
+            標示「三讀條文」的條文取自立法院咨請總統公布時附的<a href="<?= $this->escape($selected->條文PDF ?? '') ?>" target="_blank">三讀通過條文</a>掃描檔，以 OCR 辨識<?= (($selected->公報比對->結果 ?? '') == '一致') ? '，並已與立法院公報刊登的三讀條文逐條比對一致' : '' ?>；<?= (($selected->動作 ?? '') == '制定') ? '' : '其餘條文沿用前一版本。' ?>
+          </div>
+        <?php } ?>
         <div class="law-version">
           <div class="dropdown">
             <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                 版本：<?= $this->escape("{$this->versions_data->version_selected?->民國日期} {$this->versions_data->version_selected?->動作}") ?>
                 <?= ($this->versions_data->version_selected?->現行版本 == '現行') ? '(現行版本)' : '' ?>
+                <?= ($this->versions_data->version_selected?->OCR ?? false) ? '(三讀未公布)' : '' ?>
             </button>
             <ul class="dropdown-menu">
               <?php foreach ($this->versions_data->versions as $version) { ?>
@@ -84,7 +93,7 @@ $chapter_units = LawChapterHelper::getChapterUnits($chapters);
                     class="dropdown-item"
                     href="/law/show/<?= $this->escape($law_id) ?>?version=<?= $this->escape($version->版本編號) ?>"
                   >
-                    <?= $this->escape("{$version->民國日期} {$version->動作}") ?>
+                    <?= $this->escape("{$version->民國日期} {$version->動作}" . (($version->OCR ?? false) ? '（三讀未公布）' : '')) ?>
                   </a>
                 </li>
               <?php } ?>
@@ -129,8 +138,12 @@ $chapter_units = LawChapterHelper::getChapterUnits($chapters);
                   <div class="card-head">
                     <div class="title">
                       <?= $this->escape($law_index) ?>
+                      <?php if ($content->ocr_amended ?? false) { ?>
+                        <span class="badge bg-primary">三讀條文</span>
+                      <?php } ?>
                     </div>
                     <div class="actions">
+                      <?php if (!($content->ocr_amended ?? false)) { ?>
                       <div class="dropdown">
                         <span data-bs-toggle="dropdown">
                           <i class="bi bi-three-dots-vertical"></i>
@@ -143,6 +156,7 @@ $chapter_units = LawChapterHelper::getChapterUnits($chapters);
                           </li>
                         </ul>
                       </div>
+                      <?php } ?>
                     </div>
                   </div>
                   <div class="card-body">
