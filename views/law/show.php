@@ -75,8 +75,15 @@ $chapter_units = LawChapterHelper::getChapterUnits($chapters);
         <?php if ($selected?->OCR ?? false) { ?>
           <div class="alert alert-primary" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            本版本三讀通過後尚未公布<?= ($selected->公布狀態 ?? false) ? '（' . $this->escape($selected->公布狀態) . '）' : '' ?>，「立法院法律系統」沒有條文。
-            標示「三讀條文」的條文取自立法院咨請總統公布時附的<a href="<?= $this->escape($selected->條文PDF ?? '') ?>" target="_blank">三讀通過條文</a>掃描檔，以 OCR 辨識<?= (($selected->公報比對->結果 ?? '') == '一致') ? '，並已與立法院公報刊登的三讀條文逐條比對一致' : '' ?>；<?= (($selected->動作 ?? '') == '制定') ? '' : '其餘條文沿用前一版本。' ?>
+            <?php
+            $dispatch_url = $selected->條文PDF ?? '';
+            foreach ($selected->歷程 ?? [] as $h) {
+                if (($h->進度 ?? '') == '咨請公布' and ($h->網址 ?? false)) {
+                    $dispatch_url = $h->網址;
+                }
+            }
+            ?>
+            因尚未經過總統公告，目前版本為<a href="<?= $this->escape($dispatch_url) ?>" target="_blank">咨請公告</a>掃描檔 OCR，可能條文有不準確，若有需要建議至<a href="<?= $this->escape($dispatch_url) ?>" target="_blank">咨請公告</a>文確認。
           </div>
         <?php } ?>
         <div class="law-version">
