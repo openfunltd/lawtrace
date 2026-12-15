@@ -64,6 +64,10 @@ lawtrace/
 | `/search/plenary` | `SearchController::plenaryAction` | 院會議程頁 |
 | `/about` | `AboutController::indexAction` | 關於頁 |
 
+## 給 AI agent 的說明檔
+
+- `skill.md`、`llms.txt`（根目錄）原樣輸出（`text/markdown; charset=utf-8`；Apache 上檔案存在時直接送出、charset 由 `.htaccess` 指定，其他環境由 `index.php` 輸出），告訴機器人本站沒有自己的資料、每頁背後用了哪些 API、金鑰去歐噴資料庫拿。頁面改了 API 呼叫，skill.md 第 3、4 段要同步改。
+
 ## `source` 參數：貫穿全站的核心概念
 
 `/law/history` 與 `/law/compare` 都吃一個 `source` 參數，格式為 `{type}:{...}`，代表「這次

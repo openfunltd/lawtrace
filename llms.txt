@@ -1,0 +1,5 @@
+# 立法足跡 Lawtrace（lawtrace.tw）
+
+本站是人用的網站，資料全部來自公開 API，本身沒有 API 與資料庫。
+程式或 AI agent 請讀 https://lawtrace.tw/skill.md，不要爬取本站網頁。
+API 金鑰：https://data.openfun.tw（MCP：https://data.openfun.tw/mcp）

@@ -1,3 +1,8 @@
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^(.*)$ index.php [QSA,L]
+
+# skill.md、llms.txt 是給 AI agent 讀的說明，檔案存在時 Apache 直接送出、不經 index.php，要在這裡指定 UTF-8
+<FilesMatch "^(skill\.md|llms\.txt)$">
+    ForceType "text/markdown; charset=utf-8"
+</FilesMatch>
