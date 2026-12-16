@@ -61,6 +61,7 @@ class LawHistoryHelper
                         $terms[2]
                     );
                     $history->gazette_ppg_url = $gazette_ppg_url;
+                    $history->gazette_id = $gazette_id;
                     $history->is_incidental_resolution = true;
                 }
             }
@@ -481,6 +482,10 @@ class LawHistoryHelper
                             }
                             if (!property_exists($history, 'ppg_gazette_url')) {
                                 $history->gazette_ppg_url = $single_gazette_data->ppg_gazette_url;
+                            }
+                            // 公報閱讀器要用公報編號（議案流程沒有公報編號、從會議的公報發言紀錄補的也要有）
+                            if (!property_exists($history, 'gazette_id')) {
+                                $history->gazette_id = $single_gazette_data->gazette_id;
                             }
                             if (!property_exists($history, '立法紀錄')) {
                                 $gazette_id = $single_gazette_data->gazette_id;
