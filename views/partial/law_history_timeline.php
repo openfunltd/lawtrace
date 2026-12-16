@@ -204,9 +204,20 @@
                     <i class="bi bi-box-arrow-up-right"></i>
                   </a>
                   <?php } ?>
+                  <?php
+                    // 先開 lydata 的公報閱讀器（go.html 把立法紀錄的印刷頁碼換成那一頁），那冊還沒轉好時轉到立法院公報網頁
+                    $gazette_href = $history->gazette_ppg_url;
+                    $gazette_gid = $history->gazette_id ?? $history->公報編號 ?? '';
+                    if (preg_match('#^\d{7,8}$#', (string)$gazette_gid)) {
+                        $gazette_page = preg_match('#\s(\d+)(?:-\d+)?頁#u', (string)($history->立法紀錄 ?? ''), $gm) ? intval($gm[1]) : 0;
+                        $gazette_href = 'https://lydata.ronny-s3.click/gazette-reader/go.html?' . http_build_query(array_filter([
+                            'g' => $gazette_gid, 'p' => $gazette_page ?: null, 'f' => $history->gazette_ppg_url,
+                        ]));
+                    }
+                  ?>
                   <a class="btn btn-sm btn-outline-primary"
-                    href="<?= $this->escape($history->gazette_ppg_url) ?>" target="_blank">
-                    下載位置
+                    href="<?= $this->escape($gazette_href) ?>" target="_blank">
+                    公報閱讀器
                     <i class="bi bi-box-arrow-up-right"></i>
                   </a>
                 </div>
