@@ -11,6 +11,12 @@
             原始資料
             <i class="bi bi-box-arrow-up-right"></i>
           </a>
+          <?php if ($timeline_node->items[0]->meet_id ?? false) { /* lymeet 會議頁：逐字稿、影片、公報（LYAPI 找得到這場會議才有 ppg_url，才會到這裡） */ ?>
+          <a href="https://lymeet.openfun.app/meet/<?= rawurlencode($timeline_node->items[0]->meet_id) ?>" target="_blank">
+            會議逐字稿
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          <?php } ?>
         <?php } elseif ($timeline_node->進度 == '咨請公布' and ($timeline_node->items[0]->網址 ?? false)) { ?>
           <a href="<?= $this->escape($timeline_node->items[0]->網址) ?>" target="_blank">
             原始資料
