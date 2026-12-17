@@ -109,13 +109,29 @@
 - **審議中的版本**：版本 id 寫成 `{law_id}:{屆}-progress`，資料來自 `/law/{law_id}/progress?屆=`，不是 LYAPI 的版本編號。
 - **黨籍圖示**：依提案委員姓名對到該屆立委資料的黨籍。
 
-## 6. 引用本站
+## 6. 附上本站連結讓使用者查證
 
-- 法律全文：`https://lawtrace.tw/law/show/{法律編號}`（指定版本加 `?version={法律編號}:{三讀日期}`）
-- 立法歷程：`https://lawtrace.tw/law/history/{法律編號}`
-- 單一條文的歷次版本：`https://lawtrace.tw/law/single/{法條編號}`
-- 議案對照表：`https://lawtrace.tw/law/compare?source=bill:{議案編號}`
-- 一次三讀的對照表：`https://lawtrace.tw/law/compare?source=version:{法律編號}:{三讀日期}`
+用 API 回答使用者之後，請附上本站對應頁面的網址，讓使用者用瀏覽器打開，親眼看到完整的資料、確認回答沒有出錯（包括 AI 自己的誤讀或幻覺）。這些網址是給人看的，AI 自己取資料仍請呼叫 API，不要抓本站網頁。
+
+組網址的原則：
+
+- 網址裡的參數一律用**這次 API 實際回傳的值**（法律編號、版本編號、法條編號、議案編號），不要憑記憶或猜測組；查不到值就不附連結。
+- 中文要做網址編碼；路徑中的 `:` 可以照寫。
+- 回答涉及幾個重點就附幾個連結，每個連結說明打開會看到什麼。
+
+| 回答的內容 | 給使用者的網址 | 參數來自 |
+|---|---|---|
+| 一部法律的現行條文 | `https://lawtrace.tw/law/show/{法律編號}` | `/laws` 的 `法律編號` |
+| 某個版本（某次三讀）的全文 | `https://lawtrace.tw/law/show/{法律編號}?version={版本編號}` | `/law/{法律編號}/versions` 的 `版本編號`（`{法律編號}:{三讀日期}`） |
+| 某次修法改了哪些條文 | `https://lawtrace.tw/law/diff/{法律編號}?version={版本編號}` | 同上 |
+| 一部法律的修法經過、審查中的提案 | `https://lawtrace.tw/law/history/{法律編號}` | `法律編號` |
+| 某一條的歷次版本 | `https://lawtrace.tw/law/single/{法條編號}` | `/law_contents` 的 `法條編號` |
+| 某個提案的條文、和併案的其他提案比較 | `https://lawtrace.tw/law/compare?source=bill:{議案編號}` | `/bills` 的 `議案編號` |
+| 某次三讀牽涉的各提案對照 | `https://lawtrace.tw/law/compare?source=version:{版本編號}` | 版本的 `版本編號` |
+| 某場委員會會議審了這部法律的哪些提案 | `https://lawtrace.tw/law/compare?source=meet:{會議代碼}:{法律編號}` | `/meets` 的 `會議代碼` |
+| 某部法律的子法 | `https://lawtrace.tw/law/sub_laws/{法律編號}` | `法律編號` |
+
+審查會議、院會上的發言與影片，請改附 lymeet.openfun.app 的會議網址（見該站 skill.md）。
 
 ## 7. 授權與聯絡
 
