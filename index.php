@@ -2,7 +2,7 @@
 include(__DIR__ . '/init.inc.php');
 
 // 給 AI agent 與程式讀的說明：讀檔原樣輸出，不經 controller、不快取（Apache 上檔案存在時直接送出，charset 由 .htaccess 指定）
-$machine_docs = ['/skill.md' => 'skill.md', '/llms.txt' => 'llms.txt'];
+$machine_docs = ['/skill.md' => 'skill.md', '/knowledge.md' => 'knowledge.md', '/llms.txt' => 'llms.txt'];
 $machine_path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 if (isset($machine_docs[$machine_path])) {
     header('Content-Type: text/markdown; charset=utf-8');

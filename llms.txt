@@ -2,4 +2,5 @@
 
 本站是人用的網站，資料全部來自公開 API，本身沒有 API 與資料庫。
 程式或 AI agent 請讀 https://lawtrace.tw/skill.md，不要爬取本站網頁。
+背景知識：https://lawtrace.tw/knowledge.md
 API 金鑰：https://data.openfun.tw（MCP：https://data.openfun.tw/mcp）
