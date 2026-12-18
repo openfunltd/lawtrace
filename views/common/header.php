@@ -34,6 +34,9 @@ if ($this->title ?? false) {
         <img src="/static/images/logo_b.svg" alt="LawTrace">
         立法足跡
       </a>
+      <a href="/about/mcp" class="lt-nav-items">
+        AI MCP
+      </a>
       <a href="/about" class="lt-nav-items">
         關於我們
       </a>
