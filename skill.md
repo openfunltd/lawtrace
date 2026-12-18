@@ -27,7 +27,7 @@
 |---|---|---|---|
 | `/` | 首頁：近期三讀、審查完畢、審查中 | — | 見第 4 段 |
 | `/law/show/{law_id}` | law_id = LYAPI 法律編號 | `法律編號` | `GET /law/{law_id}/versions`，再 `GET /law_contents?版本編號={版本編號}&limit=1000` |
-| `/law/show/{law_id}?version={版本}` | 版本 = `latest`、`{law_id}:{三讀日期}`（= LYAPI `版本編號`）或 `{law_id}:{屆}-progress`（審議中） | `版本編號` | `GET /law_contents?版本編號={law_id}:{日期}&limit=1000` |
+| `/law/show/{law_id}?version={版本}` | 版本 = `latest`、LYAPI `版本編號`（`{law_id}:{日期}-{動作}`，例 `01139:2024-07-15-修正`）或 `{law_id}:{屆}-progress`（審議中） | `版本編號` | `GET /law_contents?版本編號={law_id}:{日期}&limit=1000` |
 | `/law/history/{law_id}` | 法律的立法歷程時間軸 | `法律編號` | `GET /law/{law_id}/versions`、`GET /law/{law_id}/progress?屆={屆}` |
 | `/law/history/{law_id}?version={版本}&source={source}` | version 同上；source 見下面四列 | — | — |
 | `/law/single/{law_content_id}` | law_content_id = LYAPI 法條編號（一條條文） | `法條編號`、`條號` | `GET /law_content/{law_content_id}`；同條號的所有版本 `GET /law_contents?版本編號=…&條號={條號}` |
@@ -109,7 +109,18 @@
 - **審議中的版本**：版本 id 寫成 `{law_id}:{屆}-progress`，資料來自 `/law/{law_id}/progress?屆=`，不是 LYAPI 的版本編號。
 - **黨籍圖示**：依提案委員姓名對到該屆立委資料的黨籍。
 
-## 6. 附上本站連結讓使用者查證
+## 6. 常見問題的查法
+
+API 路徑都在 `https://v2.ly.govapi.tw` 底下（透過歐噴 MCP 用 `openfun_api_call`，slug `tw.openfun~api~legislation`）。
+
+| 問題 | 呼叫 | 附的網址 |
+|---|---|---|
+| 一部法律最近一次修正改了什麼 | `GET /law/{法律編號}/versions` 取最新的 `版本編號`，再比對 `GET /law_version/{版本編號}/contents` 與上一版 | `/law/diff/{法律編號}?version={版本編號}` |
+| 某一條歷次修正了什麼 | `GET /law_contents?法律編號={法律編號}&條號={條號}&版本追蹤=new`：只回這一條**內容有變動**的版本（刑法第一百八十五條之三 8 筆，約 7KB），`條號` 用國字（`第一百八十五條之三`） | `/law/single/{法條編號}`、`/law/history/{法律編號}` |
+| 某屆有哪些提案修正某法、審到哪裡 | `GET /bills?法律編號={法律編號}&屆={屆}` 加 `output_fields` 只取需要的欄位；**用 `法律編號` 篩，不要用 `q=法律名稱`**（會對到只在說明裡提到這部法律的其他法案） | `/law/history/{法律編號}`、`/law/compare?source=bill:{議案編號}` |
+| 委員會審查時對某條的意見 | 先從法律的 progress 或提案找審查會議的 `會議代碼`，再 `GET /speeches?會議代碼={會議代碼}&q="{條號}"`（條號用國字、加雙引號） | `/law/compare?source=meet:{會議代碼}:{法律編號}`，發言附 lymeet 網址（見第 7 段） |
+
+## 7. 附上本站連結讓使用者查證
 
 用 API 回答使用者之後，請附上本站對應頁面的網址，讓使用者用瀏覽器打開，親眼看到完整的資料、確認回答沒有出錯（包括 AI 自己的誤讀或幻覺）。這些網址是給人看的，AI 自己取資料仍請呼叫 API，不要抓本站網頁。
 
@@ -122,18 +133,27 @@
 | 回答的內容 | 給使用者的網址 | 參數來自 |
 |---|---|---|
 | 一部法律的現行條文 | `https://lawtrace.tw/law/show/{法律編號}` | `/laws` 的 `法律編號` |
-| 某個版本（某次三讀）的全文 | `https://lawtrace.tw/law/show/{法律編號}?version={版本編號}` | `/law/{法律編號}/versions` 的 `版本編號`（`{法律編號}:{三讀日期}`） |
+| 某個版本（某次三讀）的全文 | `https://lawtrace.tw/law/show/{法律編號}?version={版本編號}` | `/law/{法律編號}/versions` 的 `版本編號`（例 `01139:2024-07-15-修正`；`/laws` 的 `最新版本.版本編號` 沒有 `{法律編號}:` 前綴，要自己補上或改用 versions 回傳的值） |
 | 某次修法改了哪些條文 | `https://lawtrace.tw/law/diff/{法律編號}?version={版本編號}` | 同上 |
 | 一部法律的修法經過、審查中的提案 | `https://lawtrace.tw/law/history/{法律編號}` | `法律編號` |
-| 某一條的歷次版本 | `https://lawtrace.tw/law/single/{法條編號}` | `/law_contents` 的 `法條編號` |
+| 某一條的歷次版本 | `https://lawtrace.tw/law/single/{法條編號}` | `/law_contents` 的 `法條編號`（例 `04536:04536:2026-10-30-修正:236`，法律編號本來就出現兩次，照抄不要「修正」） |
 | 某個提案的條文、和併案的其他提案比較 | `https://lawtrace.tw/law/compare?source=bill:{議案編號}` | `/bills` 的 `議案編號` |
 | 某次三讀牽涉的各提案對照 | `https://lawtrace.tw/law/compare?source=version:{版本編號}` | 版本的 `版本編號` |
 | 某場委員會會議審了這部法律的哪些提案 | `https://lawtrace.tw/law/compare?source=meet:{會議代碼}:{法律編號}` | `/meets` 的 `會議代碼` |
 | 某部法律的子法 | `https://lawtrace.tw/law/sub_laws/{法律編號}` | `法律編號` |
 
-審查會議、院會上的發言與影片，請改附 lymeet.openfun.app 的會議網址（見該站 skill.md）。
+審查會議、院會上的發言與影片，請改附 lymeet.openfun.app 的網址（完整列表見該站 skill.md）：
 
-## 7. 授權與聯絡
+| 回答的內容 | 給使用者的網址 | 參數來自 |
+|---|---|---|
+| 一場會議 | `https://lymeet.openfun.app/meet/{會議代碼}` | `/meets` 的 `會議代碼` |
+| 跨多天會議的某一天 | `https://lymeet.openfun.app/meet/{會議代碼}?date={YYYY-MM-DD}` | 會議的 `日期` |
+| 公報裡的某一段發言（影片跳到那段） | `https://lymeet.openfun.app/meet/{會議代碼}#{發言編號}` | `/speeches` 的 `會議代碼`、`發言編號` |
+| 某位立委的發言 | `https://lymeet.openfun.app/legislator/{姓名}` | `/legislators` 的 `委員姓名` |
+
+預算（例如審查中的機關預算被凍結、減列）請查歐噴資料庫的 OpenBudget 資料集，附它回傳的 `budget.openfun.app` 網址。
+
+## 8. 授權與聯絡
 
 - 程式：BSD 3-Clause，原始碼 https://github.com/openfunltd/lawtrace
 - 資料：依各 API 的授權
