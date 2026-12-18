@@ -164,7 +164,7 @@ API 路徑都在 `https://v2.ly.govapi.tw` 底下（透過歐噴 MCP 用 `openfu
 | 公報裡的某一段發言（影片跳到那段） | `https://lymeet.openfun.app/meet/{會議代碼}#{發言編號}` | `/speeches` 的 `會議代碼`、`發言編號` |
 | 某位立委的發言 | `https://lymeet.openfun.app/legislator/{姓名}` | `/legislators` 的 `委員姓名` |
 
-預算（例如審查中的機關預算被凍結、減列）請查歐噴資料庫的 OpenBudget 資料集，附它回傳的 `budget.openfun.app` 網址。
+預算（例如審查中的機關預算被凍結、減列）請查歐噴資料庫的 OpenBudget 資料集（`tw.openfun~api~tw.budget`）：凍結、減列案用 `/api/review` 查（可用 `議案編號=`、`計畫=`、`機關id=`），帶 `brief=1`、`年度=`、`類型=` 控制回應大小，要全文再用 `id=` 查單筆；附它回傳的 `budget.openfun.app` 網址。
 
 ## 8. 授權與聯絡
 
