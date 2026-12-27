@@ -419,11 +419,14 @@ class LawHistoryHelper
 
         $meet_ids = array_unique($meet_ids);
 
-        //get meets' data within one query
-        $url = sprintf('/meets?會議代碼=%s', implode('&會議代碼=', $meet_ids));
-        $res = LYAPI::apiQuery($url, "整批查詢會議資料");
-        $res_total = $res->total ?? 0;
-        $meets = ($res_total > 0) ? $res->meets : [];
+        //get meets' data within one query（沒有會議就不查：空的「會議代碼」API 會回 400）
+        $meets = [];
+        if ($meet_ids) {
+            $url = sprintf('/meets?會議代碼=%s', implode('&會議代碼=', array_map('urlencode', $meet_ids)));
+            $res = LYAPI::apiQuery($url, "整批查詢會議資料");
+            $res_total = $res->total ?? 0;
+            $meets = ($res_total > 0) ? $res->meets : [];
+        }
 
         //enrich history data with meet data
         foreach ($history_groups as $history_group) {
