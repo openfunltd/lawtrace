@@ -293,7 +293,7 @@ class LawHistoryHelper
     private static function updateMeetDetails($history_groups, $legislators)
     {
         //get committees' data for later use
-        $res = LYAPI::apiQuery("/committees?page=1&per_page=20", "查詢各委員會基本資料");
+        $res = LYAPI::apiQuery("/committees?limit=100", "查詢各委員會基本資料");
         $committees = $res->committees ?? [];
         $committees = array_filter($committees, function($committee) {
             return $committee->委員會類別 != 3;
