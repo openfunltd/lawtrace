@@ -430,9 +430,12 @@ class DiffHelper
         if ($is_3read) {
             $versions = LYAPI::apiQuery("/laws/{$obj->law_id}/versions", "抓取法律 {$obj->law_id} 版本");
             $hit_version = null;
+            $hit_date = null;
+            // 院會開好幾天時，議案流程三讀的日期是整場院會每一天（例：12-18、12-22、12-29），以對到的版本日期為三讀日
             foreach ($versions->lawversions as $version) {
                 if (in_array($version->日期, $is_3read)) {
                     $hit_version = $version->版本編號;
+                    $hit_date = $version->日期;
                     break;
                 }
             }
@@ -443,15 +446,15 @@ class DiffHelper
                     'id' => '三讀版本',
                     'title' => '三讀版本',
                     'subtitle' => sprintf("%03d/%02d/%02d 三讀版本",
-                        date('Y', strtotime($is_3read[0])) - 1911,
-                        date('n', strtotime($is_3read[0])),
-                        date('j', strtotime($is_3read[0]))
+                        date('Y', strtotime($hit_date)) - 1911,
+                        date('n', strtotime($hit_date)),
+                        date('j', strtotime($hit_date))
                     ),
                     '議案編號' => '',
                     '原始資料' => "https://www.ly.gov.tw/Pages/ashx/LawRedirect.ashx?CODE={$obj->law_id}",
                     '對照表' => [],
                 ];
-                $obj->version_id_input = sprintf("%s:%s", $obj->law_id, $is_3read[0]);
+                $obj->version_id_input = sprintf("%s:%s", $obj->law_id, $hit_date);
                 foreach ($contents->lawcontents as $lawcontent) {
                     if ($lawcontent->內容 ?? false) {
                         $lawcontent->內容 = str_replace('　　', "\n", $lawcontent->內容);
